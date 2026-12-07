@@ -37,8 +37,9 @@ commands and installed extension tools use this same DSH execution path.
 Requires Node.js **>=22.19** (DSH **0.2.3-alpha.2+** itself requires Node.js
 **^24.22.3** or **>=26.13.1**). Supports DSH **0.2.0-rc.2**, **0.2.1-alpha.1**,
 **0.2.1-rc.2**, **0.2.1-rc.3**, **0.2.1-rc.5**, **0.2.2-rc.1**, **0.2.2-rc.2**,
-**0.2.2-rc.3**, **0.2.2-rc.4**, **0.2.2-rc.5**, **0.2.3-alpha.1**,
-**0.2.3-alpha.2**, **0.2.3-alpha.3** and **0.2.3-alpha.4**. Version **0.3.8** adds DSH 0.2.3-alpha.1–alpha.4, supports Cordis 4.2 alpha,
+**0.2.2-rc.3**, **0.2.2-rc.4**, **0.2.2-rc.5**, **0.2.3-alpha.2**,
+**0.2.3-alpha.3** and **0.2.3-alpha.4**. Version **0.3.8** adds DSH
+0.2.3-alpha.2–alpha.4, supports Cordis 4.2 alpha,
 updates the official ACP server to **1.5.2** with SHA-256 verification from the
 ACP Registry, upgrades `@agentclientprotocol/sdk` to 2.12.1, forwards DSH's
 reasoning-effort selector to the ACP `thought_level` option when advertised, and

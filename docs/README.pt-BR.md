@@ -28,9 +28,9 @@ do Google Antigravity como provedor de modelos e conecta automaticamente as
 Use Node.js >=22.19 (o DSH **0.2.3-alpha.2+** exige Node.js **^24.22.3** ou
 **>=26.13.1**) e DSH **0.2.0-rc.2**, **0.2.1-alpha.1**, **0.2.1-rc.2**,
 **0.2.1-rc.3**, **0.2.1-rc.5**, **0.2.2-rc.1**, **0.2.2-rc.2**, **0.2.2-rc.3**,
-**0.2.2-rc.4**, **0.2.2-rc.5**, **0.2.3-alpha.1**, **0.2.3-alpha.2**,
-**0.2.3-alpha.3** ou **0.2.3-alpha.4**. A versão **0.3.8** adiciona o DSH
-0.2.3-alpha.1–alpha.4, oferece suporte ao Cordis 4.2 alpha, atualiza o servidor
+**0.2.2-rc.4**, **0.2.2-rc.5**, **0.2.3-alpha.2**, **0.2.3-alpha.3** ou
+**0.2.3-alpha.4**. A versão **0.3.8** adiciona o DSH 0.2.3-alpha.2–alpha.4,
+oferece suporte ao Cordis 4.2 alpha, atualiza o servidor
 ACP oficial para **1.5.2** com verificação SHA-256 do ACP Registry, atualiza o
 `@agentclientprotocol/sdk` para 2.12.1, encaminha o seletor de esforço de
 raciocínio para a opção ACP `thought_level` quando anunciada pelo servidor e
