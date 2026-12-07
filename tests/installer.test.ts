@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { afterEach, expect, it, vi } from 'vitest';
 import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -21,11 +22,13 @@ const archive = () =>
     { name: 'agy_acp_server.exe' },
     { name: 'localharness_external.exe', text: 'sibling' },
   ]);
+const sha256 = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
 const fetcher = (bytes = archive()) => vi.fn(async () => new Response(new Uint8Array(bytes)));
 it('downloads the complete official distribution once and reuses the cache offline', async () => {
   const cacheRoot = await root(),
-    fetch = fetcher();
-  const options = { cacheRoot, platform: 'win32', arch: 'x64', fetch };
+    bytes = archive(),
+    fetch = fetcher(bytes);
+  const options = { cacheRoot, platform: 'win32', arch: 'x64', fetch, sha256: sha256(bytes) };
   const command = await ensureOfficialServer(options);
   expect(fetch.mock.calls).toHaveLength(1);
   expect(await readFile(join(command, '..', 'localharness_external.exe'), 'utf8')).toBe('sibling');
@@ -38,16 +41,30 @@ it('downloads the complete official distribution once and reuses the cache offli
     }),
   ).toBe(command);
 });
+it('rejects a downloaded archive whose SHA-256 does not match the official Registry checksum', async () => {
+  const cacheRoot = await root();
+  await expect(
+    ensureOfficialServer({
+      cacheRoot,
+      platform: 'win32',
+      arch: 'x64',
+      fetch: fetcher(),
+    }),
+  ).rejects.toMatchObject({ code: 'ACP_INSTALL_FAILED' });
+  expect(await readdir(cacheRoot)).toEqual([]);
+});
 it.each(['../escape.exe', '/absolute.exe', 'C:drive.exe', 'bad\\file', 'CON', 'a/../../escape'])(
   'rejects unsafe ZIP path %s without publishing a cache',
   async (name) => {
-    const cacheRoot = await root();
+    const cacheRoot = await root(),
+      bytes = zipFixture([{ name }]);
     await expect(
       ensureOfficialServer({
         cacheRoot,
         platform: 'win32',
         arch: 'x64',
-        fetch: fetcher(zipFixture([{ name }])),
+        fetch: fetcher(bytes),
+        sha256: sha256(bytes),
       }),
     ).rejects.toMatchObject({ code: 'ACP_INSTALL_FAILED' });
     expect(await readdir(cacheRoot)).toEqual([]);
@@ -60,7 +77,13 @@ it('rejects symlinks and incomplete distributions', async () => {
   ]) {
     const cacheRoot = await root();
     await expect(
-      ensureOfficialServer({ cacheRoot, platform: 'win32', arch: 'x64', fetch: fetcher(bytes) }),
+      ensureOfficialServer({
+        cacheRoot,
+        platform: 'win32',
+        arch: 'x64',
+        fetch: fetcher(bytes),
+        sha256: sha256(bytes),
+      }),
     ).rejects.toMatchObject({ code: 'ACP_INSTALL_FAILED' });
     expect(await readdir(cacheRoot)).toEqual([]);
   }
@@ -101,13 +124,27 @@ it('cancels an interrupted download and retries from a clean staging directory',
     }),
   ).rejects.toMatchObject({ code: 'ABORTED' });
   expect(await readdir(cacheRoot)).toEqual([]);
+  const bytes = archive();
   await expect(
-    ensureOfficialServer({ cacheRoot, platform: 'win32', arch: 'x64', fetch: fetcher() }),
+    ensureOfficialServer({
+      cacheRoot,
+      platform: 'win32',
+      arch: 'x64',
+      fetch: fetcher(bytes),
+      sha256: sha256(bytes),
+    }),
   ).resolves.toContain('agy_acp_server.exe');
 });
 it('publishes a valid distribution atomically for concurrent installers', async () => {
   const cacheRoot = await root(),
-    options = { cacheRoot, platform: 'win32', arch: 'x64', fetch: fetcher() };
+    bytes = archive(),
+    options = {
+      cacheRoot,
+      platform: 'win32',
+      arch: 'x64',
+      fetch: fetcher(bytes),
+      sha256: sha256(bytes),
+    };
   const commands = await Promise.all([
     ensureOfficialServer(options),
     ensureOfficialServer(options),
@@ -117,8 +154,9 @@ it('publishes a valid distribution atomically for concurrent installers', async 
 });
 it('repairs a damaged sibling without requiring manual cache deletion', async () => {
   const cacheRoot = await root(),
-    fetch = fetcher();
-  const options = { cacheRoot, platform: 'win32', arch: 'x64', fetch };
+    bytes = archive(),
+    fetch = fetcher(bytes);
+  const options = { cacheRoot, platform: 'win32', arch: 'x64', fetch, sha256: sha256(bytes) };
   const command = await ensureOfficialServer(options);
   await writeFile(join(command, '..', 'localharness_external.exe'), 'broken file');
   expect(await ensureOfficialServer(options)).toBe(command);
@@ -144,9 +182,9 @@ it('preserves an explicit executable override instead of hiding a broken path wi
 it('selects the six official Registry platforms and rejects unsupported hosts before downloading', async () => {
   for (const platform of ['win32', 'linux', 'darwin'])
     for (const arch of ['x64', 'arm64']) {
-      expect(distribution(platform, arch).url).toMatch(
-        /^https:\/\/dl.google.com\/agy-extensions\/releases\//,
-      );
+      const dist = distribution(platform, arch);
+      expect(dist.url).toMatch(/^https:\/\/dl.google.com\/agy-extensions\/releases\//);
+      expect(dist.sha256).toMatch(/^[0-9a-f]{64}$/);
     }
   expect(() => distribution('linux', 'ia32')).toThrowError(/unsupported/i);
 });

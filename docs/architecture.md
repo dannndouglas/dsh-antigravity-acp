@@ -112,12 +112,12 @@ agent executable is not guaranteed.
 
 ## Provisioning, streaming and errors
 
-Automatic installation downloads Google's complete pinned 1.3.0 ZIP over HTTPS
-from Registry URLs. ZIP paths/types/sizes are validated; sibling runtime files
-and executable permissions are retained. Cache completeness receipts publish
-atomically under a lock. Partial/corrupt caches retry. Receipts are not vendor
-signatures; the Registry advertises no checksum. No postinstall download or
-Google binary redistribution occurs.
+Automatic installation downloads Google's complete pinned 1.5.2 ZIP over HTTPS
+from Registry URLs and verifies its official SHA-256 archive checksum before
+unpacking. ZIP paths/types/sizes are validated; sibling runtime files and
+executable permissions are retained. Cache completeness receipts publish
+atomically under a lock. Partial/corrupt caches retry. No postinstall download
+or Google binary redistribution occurs.
 
 ACP text/thought chunks map to stable DSH block indexes. Blocks close before the
 single terminal finish. Tool blocks use subsequent indexes. usage_update is

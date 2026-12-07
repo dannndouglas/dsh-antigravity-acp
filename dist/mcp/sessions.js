@@ -15,6 +15,7 @@ function signature(o) {
     return JSON.stringify({
         provider: o.provider,
         model: o.model,
+        reasoningEffort: o.reasoningEffort ?? null,
         system: o.system ?? null,
         tools: o.tools ?? [],
     });
@@ -209,7 +210,8 @@ export class ToolSessions {
             const descriptor = await b.bridge.start();
             const session = await client.newSession(b.controller.signal, true, [descriptor]);
             b.sessionId = session.sessionId;
-            await client.selectModel(session, o.model, b.controller.signal);
+            const configOptions = await client.selectModel(session, o.model, b.controller.signal);
+            await client.selectThinkingLevel(session.sessionId, configOptions, o.reasoningEffort, b.controller.signal);
             client.onUpdate = (event) => {
                 if (event.sessionId !== b.sessionId || b.done)
                     return;

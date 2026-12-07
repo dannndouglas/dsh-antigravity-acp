@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { expect, it, vi } from 'vitest';
 import { Context } from '@deepseek-ai/cordis';
 import { LlmRuntime, ReasoningEffortId } from '@deepseek-ai/dsh-llm';
@@ -8,7 +9,7 @@ import { resolveConfig } from '../src/config.js';
 import { mkdtemp, rm, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { distribution } from '../src/acp/installer.js';
+import { distribution, OFFICIAL_SHA256 } from '../src/acp/installer.js';
 import { zipFixture } from './zip-fixture.js';
 import { AcpClient } from '../src/acp/client.js';
 it.each(['off', 'low', 'medium', 'high', 'max'])(
@@ -90,17 +91,13 @@ it('mounts through Cordis, discovers the primary model route, streams through ct
 it('works with zero plugin configuration: automatic download, Google authentication and first chat', async () => {
   const home = await mkdtemp(join(tmpdir(), 'dsh-zero-config-'));
   const ctx = new Context();
-  const { command } = distribution();
+  const { key, command } = distribution();
+  const zip = zipFixture([{ name: command }, { name: 'helper', text: 'whole distribution' }]);
+  const originalSha256 = OFFICIAL_SHA256[key]!;
+  OFFICIAL_SHA256[key] = createHash('sha256').update(zip).digest('hex');
   vi.stubEnv('DSH_HOME', home);
   vi.stubEnv('AGY_ACP_BIN', '');
-  const download = vi.fn(
-    async () =>
-      new Response(
-        new Uint8Array(
-          zipFixture([{ name: command }, { name: 'helper', text: 'whole distribution' }]),
-        ),
-      ),
-  );
+  const download = vi.fn(async () => new Response(new Uint8Array(zip)));
   vi.stubGlobal('fetch', download);
   try {
     await ctx.plugin(LlmRuntime);
@@ -141,6 +138,7 @@ it('works with zero plugin configuration: automatic download, Google authenticat
     expect(download).toHaveBeenCalledTimes(1);
     expect((await ctx.llm.listModels('antigravity-acp'))[0]?.id).toBe('fake-model');
   } finally {
+    OFFICIAL_SHA256[key] = originalSha256;
     await ctx.fiber.dispose();
     vi.restoreAllMocks();
     vi.unstubAllEnvs();

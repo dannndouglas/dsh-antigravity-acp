@@ -2,7 +2,8 @@ import { createInterface } from 'node:readline';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 const bridges = new Map(),
-  replies = new Map();
+  replies = new Map(),
+  thinkingLevels = new Map();
 let prompts = 0;
 const variant = process.argv[2] ?? 'normal';
 let sessions = 0,
@@ -24,6 +25,23 @@ const configOptions = [
       { value: 'other-model', name: 'Other Model' },
     ],
   },
+  ...(variant === 'thought'
+    ? [
+        {
+          id: 'thinking_level',
+          name: 'Thinking Level',
+          category: 'thought_level',
+          type: 'select',
+          currentValue: 'high',
+          options: [
+            { value: 'low', name: 'Low' },
+            { value: 'medium', name: 'Medium' },
+            { value: 'high', name: 'High' },
+            { value: 'xhigh', name: 'Extra' },
+          ],
+        },
+      ]
+    : []),
   {
     id: 'mode',
     name: 'Mode',
@@ -67,9 +85,13 @@ createInterface({ input: process.stdin }).on('line', async (line) => {
       return send({ id, error: { code: -32000, message: 'Authentication required' } });
     const sid = 's' + ++sessions;
     bridges.set(sid, p.mcpServers);
+    thinkingLevels.set(sid, 'high');
     return ok({ sessionId: sid, configOptions });
   }
-  if (method === 'session/set_config_option') return ok({ configOptions });
+  if (method === 'session/set_config_option') {
+    if (p.configId === 'thinking_level') thinkingLevels.set(p.sessionId, p.value);
+    return ok({ configOptions });
+  }
   if (method === 'session/cancel') {
     cancelled.add(p.sessionId);
     if (variant !== 'ignore-cancel') {
@@ -213,7 +235,15 @@ createInterface({ input: process.stdin }).on('line', async (line) => {
     const prompt = p.prompt[0].text;
     update(sid, {
       sessionUpdate: 'agent_message_chunk',
-      content: { type: 'text', text: variant === 'echo' ? prompt : 'world' },
+      content: {
+        type: 'text',
+        text:
+          variant === 'echo'
+            ? prompt
+            : variant === 'thought'
+              ? `thinking=${thinkingLevels.get(sid)}`
+              : 'world',
+      },
     });
     update(sid, { sessionUpdate: 'usage_update', used: 25, size: 200000 });
     ok({ stopReason: variant === 'refusal' ? 'refusal' : 'end_turn' });

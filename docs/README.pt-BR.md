@@ -5,32 +5,47 @@ do Google Antigravity como provedor de modelos e conecta automaticamente as
 **ferramentas do DSH** por uma ponte MCP privada.
 
 > [!WARNING]
-> **O Google pode suspender ou banir sua conta.** Se você usar sua assinatura
-> Google AI (incluindo Pro ou Ultra) para acessar o Antigravity por uma ferramenta
-> de terceiros não autorizada, o Google pode suspender ou encerrar seu acesso ao
-> Antigravity ou ao Gemini CLI. Em caso de violação relevante ou recorrente, os
-> termos gerais do Google também preveem a exclusão da sua Conta do Google.
+> **Aviso sobre os Termos de Serviço do Antigravity.** Os
+> [Termos do Antigravity](https://antigravity.google/terms) atualizados permitem
+> executar o harness **não modificado** do Antigravity por interfaces suportadas
+> como ACP e MCP, e afirmam explicitamente que violações podem suspender
+> **apenas o acesso ao Antigravity** (com caminho de apelação), **sem impacto na
+> sua Conta do Google**.
 >
-> A documentação pública do Google não confirma especificamente que esta
-> integração com o DSH esteja autorizada para uso com a assinatura. Consulte os
-> termos antes de instalar ou entrar na sua conta.
-> [Termos do Antigravity](https://antigravity.google/terms) ·
-> [Termos de Serviço do Google](https://policies.google.com/terms?hl=pt-BR)
+> Este plugin executa o servidor ACP oficial sem modificações, usa apenas ACP v1
+> e MCP, não acessa APIs internas nem tokens OAuth e não faz pooling de contas.
+> Porém, os mesmos termos proíbem *"repurposing the Antigravity harness to act as
+> a raw model proxy for an external agent loop or inference backend"* (usar o
+> harness como proxy de modelo bruto para um loop de agente externo). Como este
+> plugin registra o Antigravity como provedor de modelo do loop externo do DSH (e
+> ainda não foi formalmente revisado pelo Google), ainda há risco de sinalizações
+> automáticas ou suspensão do acesso ao Antigravity. Consulte os
+> [Termos do Antigravity](https://antigravity.google/terms) antes de instalar ou
+> entrar na sua conta.
 
 ## Instalação
 
-Use Node.js >=22.19 e DSH **0.2.0-rc.2**, **0.2.1-alpha.1**, **0.2.1-rc.2**,
+Use Node.js >=22.19 (o DSH **0.2.3-alpha.2+** exige Node.js **^24.22.3** ou
+**>=26.13.1**) e DSH **0.2.0-rc.2**, **0.2.1-alpha.1**, **0.2.1-rc.2**,
 **0.2.1-rc.3**, **0.2.1-rc.5**, **0.2.2-rc.1**, **0.2.2-rc.2**, **0.2.2-rc.3**,
-**0.2.2-rc.4** ou **0.2.2-rc.5**. A versão **0.3.7** adiciona o DSH 0.2.2-rc.4/rc.5
-e é compilada com as bibliotecas do DSH 0.2.2-rc.5. A versão **0.3.6** mantém conversas longas dentro do
+**0.2.2-rc.4**, **0.2.2-rc.5**, **0.2.3-alpha.1**, **0.2.3-alpha.2**,
+**0.2.3-alpha.3** ou **0.2.3-alpha.4**. A versão **0.3.8** adiciona o DSH
+0.2.3-alpha.1–alpha.4, oferece suporte ao Cordis 4.2 alpha, atualiza o servidor
+ACP oficial para **1.5.2** com verificação SHA-256 do ACP Registry, atualiza o
+`@agentclientprotocol/sdk` para 2.12.1, encaminha o seletor de esforço de
+raciocínio para a opção ACP `thought_level` quando anunciada pelo servidor e
+atualiza o aviso dos Termos de Serviço do Antigravity. A versão **0.3.7** adicionou o DSH 0.2.2-rc.4/rc.5. A versão **0.3.6** mantém conversas longas dentro do
 limite de requisição do Antigravity, permite que a compactação do DSH use este
 provedor e mantém a rota `server-default` válida após a descoberta de modelos. O
 plugin usa os serviços fornecidos pelo próprio DSH. Não é necessário aceitar
 exceções de versão ou alterar configurações.
 
-O nível de raciocínio é escolhido pelo ID exato do modelo, como o sufixo `-low`.
-O seletor separado de esforço do DSH é aceito por compatibilidade e não altera
-essa escolha de modelo.
+Quando o servidor ACP anuncia a opção `thought_level` / `thinking_level`
+(servidor **1.5.2+**), o seletor de esforço de raciocínio do DSH é encaminhado
+para ela (mapeando `max` para `xhigh` quando disponível). Em servidores mais
+antigos que codificam o nível no ID do modelo (como `-low`), o ID do modelo
+continua definindo o nível e o seletor separado permanece aceito por
+compatibilidade.
 
 Na tela de plugins do DSH, use a URL do repositório:
 
@@ -121,7 +136,8 @@ anunciada; o plugin não promete confinamento absoluto do executável do Google.
 Texto e reasoning são suportados. Imagens/áudio binários não estão implementados.
 O ACP não expõe temperature, maxTokens nem stop; quando pedidos internos do DSH
 (compactação, títulos) os enviam, eles são ignorados (`ignoreUnsupportedOptions:
-false` volta a recusá-los). Escolha um modelo anunciado para seu tier de reasoning.
+false` volta a recusá-los). O seletor de esforço de raciocínio do DSH é
+encaminhado para `thought_level` quando anunciado pelo servidor (1.5.2+).
 `server-default` segue `defaultModel` ou o modelo atual do servidor; antes do
 primeiro login aparece como **Sign in to Antigravity** e a primeira mensagem abre o
 login oficial. Outras falhas de descoberta aparecem no seletor de modelos do DSH. Tokens de faturamento não são

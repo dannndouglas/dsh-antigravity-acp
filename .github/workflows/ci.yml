@@ -10,18 +10,34 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
-        dsh: ['0.2.0-rc.2', '0.2.1-alpha.1', '0.2.1-rc.2', '0.2.1-rc.3', '0.2.1-rc.5', '0.2.2-rc.1', '0.2.2-rc.2', '0.2.2-rc.3', '0.2.2-rc.4', '0.2.2-rc.5']
+        dsh:
+          [
+            '0.2.0-rc.2',
+            '0.2.1-alpha.1',
+            '0.2.1-rc.2',
+            '0.2.1-rc.3',
+            '0.2.1-rc.5',
+            '0.2.2-rc.1',
+            '0.2.2-rc.2',
+            '0.2.2-rc.3',
+            '0.2.2-rc.4',
+            '0.2.2-rc.5',
+            '0.2.3-alpha.1',
+            '0.2.3-alpha.2',
+            '0.2.3-alpha.3',
+            '0.2.3-alpha.4',
+          ]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '22.22.0'
+          node-version: ${{ startsWith(matrix.dsh, '0.2.3-') && '24.23.0' || '22.22.0' }}
           cache: npm
       - name: Use the verified npm version
         run: npm install --global npm@11.6.1
       - run: npm ci
-        if: matrix.dsh == '0.2.2-rc.5'
+        if: matrix.dsh == '0.2.3-alpha.4'
       - name: Install the baseline DSH host libraries
         if: matrix.dsh == '0.2.0-rc.2'
         run: |
@@ -42,10 +58,22 @@ jobs:
           npm pkg set "devDependencies.@deepseek-ai/cordis=4.0.5" "devDependencies.@deepseek-ai/dsh-app-boot=${{ matrix.dsh }}" "devDependencies.@deepseek-ai/dsh-llm=${{ matrix.dsh }}" "devDependencies.@deepseek-ai/dsh-subprocess=${{ matrix.dsh }}" "devDependencies.@deepseek-ai/dsh-subprocess-local=${{ matrix.dsh }}"
           node -e "require('node:fs').unlinkSync('package-lock.json')"
           npm install
-      - name: Install the earlier DSH 0.2.2 host libraries
-        if: matrix.dsh == '0.2.2-rc.1' || matrix.dsh == '0.2.2-rc.2' || matrix.dsh == '0.2.2-rc.3' || matrix.dsh == '0.2.2-rc.4'
+      - name: Install the DSH 0.2.2 and 0.2.3-alpha.1 host libraries
+        if: matrix.dsh == '0.2.2-rc.1' || matrix.dsh == '0.2.2-rc.2' || matrix.dsh == '0.2.2-rc.3' || matrix.dsh == '0.2.2-rc.4' || matrix.dsh == '0.2.2-rc.5' || matrix.dsh == '0.2.3-alpha.1'
         run: |
           npm pkg set "devDependencies.@deepseek-ai/cordis=4.1.0" "devDependencies.@deepseek-ai/dsh-app-boot=${{ matrix.dsh }}" "devDependencies.@deepseek-ai/dsh-llm=${{ matrix.dsh }}" "devDependencies.@deepseek-ai/dsh-subprocess=${{ matrix.dsh }}" "devDependencies.@deepseek-ai/dsh-subprocess-local=${{ matrix.dsh }}"
+          node -e "require('node:fs').unlinkSync('package-lock.json')"
+          npm install
+      - name: Install the DSH 0.2.3-alpha.2 host libraries
+        if: matrix.dsh == '0.2.3-alpha.2'
+        run: |
+          npm pkg set "devDependencies.@deepseek-ai/cordis=4.2.0-alpha.1" "devDependencies.@deepseek-ai/dsh-app-boot=${{ matrix.dsh }}" "devDependencies.@deepseek-ai/dsh-llm=${{ matrix.dsh }}" "devDependencies.@deepseek-ai/dsh-subprocess=${{ matrix.dsh }}" "devDependencies.@deepseek-ai/dsh-subprocess-local=${{ matrix.dsh }}"
+          node -e "require('node:fs').unlinkSync('package-lock.json')"
+          npm install
+      - name: Install the DSH 0.2.3-alpha.3 host libraries
+        if: matrix.dsh == '0.2.3-alpha.3'
+        run: |
+          npm pkg set "devDependencies.@deepseek-ai/cordis=4.2.0-alpha.2" "devDependencies.@deepseek-ai/dsh-app-boot=${{ matrix.dsh }}" "devDependencies.@deepseek-ai/dsh-llm=${{ matrix.dsh }}" "devDependencies.@deepseek-ai/dsh-subprocess=${{ matrix.dsh }}" "devDependencies.@deepseek-ai/dsh-subprocess-local=${{ matrix.dsh }}"
           node -e "require('node:fs').unlinkSync('package-lock.json')"
           npm install
       - run: npm run check

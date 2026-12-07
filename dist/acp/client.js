@@ -6,7 +6,7 @@ import { methods, } from '@agentclientprotocol/sdk';
 import { connectTransport } from './transport.js';
 import { disposeProcess, resolveCommand, serverArgs } from './process.js';
 import { aborted, acpError, classify } from './errors.js';
-import { modelOption, selectValues } from '../models.js';
+import { modelOption, selectValues, thoughtLevelOption } from '../models.js';
 /** One process per adapter, serialized by the adapter. No credentials or history are persisted here. */
 export class AcpClient {
     config;
@@ -92,7 +92,7 @@ export class AcpClient {
             void child.done.then(() => connection.close(), () => connection.close());
             const init = await this.bounded(connection.agent.request(methods.agent.initialize, {
                 protocolVersion: 1,
-                clientInfo: { name: 'dsh-antigravity-acp', version: '0.3.6' },
+                clientInfo: { name: 'dsh-antigravity-acp', version: '0.3.8' },
                 clientCapabilities: {
                     fs: { readTextFile: false, writeTextFile: false },
                     terminal: false,
@@ -151,15 +151,33 @@ export class AcpClient {
         const option = modelOption(session);
         const wanted = model === 'server-default' ? this.config.defaultModel : model || this.config.defaultModel;
         if (!wanted)
-            return;
+            return session.configOptions ?? undefined;
         if (!option || !selectValues(option).some((c) => c.value === wanted))
             throw acpError('Selected model is not announced in the official ACP model selector. Run doctor and use an exact server model ID.', 'ACP_INVALID_MODEL');
         if (option.currentValue === wanted)
-            return;
-        await this.bounded(this.connection.agent.request(methods.agent.session.setConfigOption, {
+            return session.configOptions ?? undefined;
+        const response = await this.bounded(this.connection.agent.request(methods.agent.session.setConfigOption, {
             sessionId: session.sessionId,
             configId: option.id,
             value: wanted,
+        }), this.config.requestTimeoutMs, signal);
+        return response.configOptions ?? session.configOptions ?? undefined;
+    }
+    async selectThinkingLevel(sessionId, configOptions, effort, signal) {
+        if (!effort)
+            return;
+        const option = thoughtLevelOption(configOptions);
+        if (!option)
+            return;
+        const values = selectValues(option);
+        const target = values.find((c) => c.value === effort) ??
+            (effort === 'max' ? values.find((c) => c.value === 'xhigh') : undefined);
+        if (!target || option.currentValue === target.value)
+            return;
+        await this.bounded(this.connection.agent.request(methods.agent.session.setConfigOption, {
+            sessionId,
+            configId: option.id,
+            value: target.value,
         }), this.config.requestTimeoutMs, signal);
     }
     prompt(sessionId, text, signal, timeoutMs = this.config.timeoutMs) {

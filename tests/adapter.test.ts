@@ -1,7 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { Context } from '@deepseek-ai/cordis';
 import { LocalSubprocessRuntime } from '@deepseek-ai/dsh-subprocess-local';
-import { createMessage, type GenerateOptions, type StreamChunk } from '@deepseek-ai/dsh-llm';
+import {
+  createMessage,
+  ReasoningEffortId,
+  type GenerateOptions,
+  type StreamChunk,
+} from '@deepseek-ai/dsh-llm';
 import { fileURLToPath } from 'node:url';
 import { AntigravityAcpAdapter } from '../src/adapter.js';
 import { resolveConfig } from '../src/config.js';
@@ -280,6 +285,17 @@ describe('official ACP provider contract (fake server)', () => {
       'pinned-model',
       'server-default',
     ]);
+  });
+  it('forwards reasoningEffort to the ACP thought_level option when advertised', async () => {
+    const a = adapter('thought');
+    const run = async (effort: string) =>
+      (await collect(a, { ...options(), reasoningEffort: ReasoningEffortId(effort) }))
+        .filter((c) => c.type === 'text-delta')
+        .map((c) => c.text)
+        .join('');
+    expect(await run('low')).toContain('thinking=low');
+    expect(await run('max')).toContain('thinking=xhigh');
+    expect(await run('off')).toContain('thinking=high');
   });
   it('never includes remote JSON-RPC error message text in public errors', async () => {
     const a = adapter('error');

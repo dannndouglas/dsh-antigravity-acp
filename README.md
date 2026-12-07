@@ -4,16 +4,21 @@ Independent DeepSeek Harness (DSH) plugin that uses Google's official
 Antigravity ACP server as a model provider with **DSH-owned tools**.
 
 > [!WARNING]
-> **Google may suspend or ban your account.** If you use your Google AI
-> subscription (including Pro or Ultra) to access Antigravity through an
-> unauthorized third-party tool, Google may suspend or terminate your Antigravity
-> or Gemini CLI access. For material or repeated violations, Google's general
-> terms also allow it to delete your Google Account.
+> **Antigravity Terms of Service notice.** Google's updated
+> [Antigravity Terms of Service](https://antigravity.google/terms) allow running
+> the **unmodified** Antigravity harness through supported interfaces such as ACP
+> and MCP, and explicitly state that violations may suspend **only Antigravity
+> access** (with an appeal path) with **no impact on your broader Google Account**.
 >
-> Google's public documentation does not specifically confirm that this DSH
-> integration is authorized for subscription use. Check the terms before
-> installing or signing in. [Antigravity Terms of Service](https://antigravity.google/terms) ·
-> [Google Terms of Service](https://policies.google.com/terms?hl=en)
+> This plugin runs the unmodified official ACP server, uses only ACP v1 and MCP,
+> touches no internal APIs or OAuth tokens, and does no account pooling. However,
+> the same terms prohibit *"repurposing the Antigravity harness to act as a raw
+> model proxy for an external agent loop or inference backend."* Because this
+> plugin registers Antigravity as a DSH model provider driving DSH's external
+> agent loop (and has not been formally reviewed by Google), automated flags or
+> Antigravity access suspension remain possible. Review the
+> [Antigravity Terms of Service](https://antigravity.google/terms) before
+> installing or signing in.
 
 The plugin downloads the official server, discovers models, selects Antigravity
 for fresh chats and connects DSH's tools automatically. No manual binary
@@ -29,18 +34,26 @@ commands and installed extension tools use this same DSH execution path.
 
 ## Install
 
-Requires Node.js **>=22.19**. Supports DSH **0.2.0-rc.2**, **0.2.1-alpha.1**,
+Requires Node.js **>=22.19** (DSH **0.2.3-alpha.2+** itself requires Node.js
+**^24.22.3** or **>=26.13.1**). Supports DSH **0.2.0-rc.2**, **0.2.1-alpha.1**,
 **0.2.1-rc.2**, **0.2.1-rc.3**, **0.2.1-rc.5**, **0.2.2-rc.1**, **0.2.2-rc.2**,
-**0.2.2-rc.3**, **0.2.2-rc.4** and **0.2.2-rc.5**. Version **0.3.7** adds DSH
-0.2.2-rc.4/rc.5 and builds against the 0.2.2-rc.5 host libraries. Version **0.3.6**
+**0.2.2-rc.3**, **0.2.2-rc.4**, **0.2.2-rc.5**, **0.2.3-alpha.1**,
+**0.2.3-alpha.2**, **0.2.3-alpha.3** and **0.2.3-alpha.4**. Version **0.3.8** adds DSH 0.2.3-alpha.1–alpha.4, supports Cordis 4.2 alpha,
+updates the official ACP server to **1.5.2** with SHA-256 verification from the
+ACP Registry, upgrades `@agentclientprotocol/sdk` to 2.12.1, forwards DSH's
+reasoning-effort selector to the ACP `thought_level` option when advertised, and
+updates the Antigravity Terms of Service notice. Version **0.3.7** added DSH
+0.2.2-rc.4/rc.5. Version **0.3.6**
 keeps long conversations inside Antigravity's request limit, lets DSH compaction
 use this provider and keeps the `server-default` route valid after model discovery. The package uses the host's
 matching services; no version exemption is needed.
-The thinking tier is selected by the exact model ID (for example, a `-low`
-suffix). The host's separate reasoning-effort selector is accepted for
-compatibility and does not override that model selection.
+When the server advertises a `thought_level` / `thinking_level` config option
+(server **1.5.2+**), DSH's reasoning-effort selector is forwarded to it (mapping
+`max` to `xhigh` when offered). On older servers whose model IDs carry tier
+suffixes (such as `-low`), the model ID controls the thinking tier and the
+separate selector stays a compatibility no-op.
 Tested with Google's
-server **1.3.0** on Windows x64; fake-server CI covers Windows, Linux and macOS.
+server **1.5.2** on Windows x64; fake-server CI covers Windows, Linux and macOS.
 Automatic downloads support all three operating systems on x64 and arm64.
 
 In DSH's plugin manager, install using the repository URL:
@@ -70,7 +83,7 @@ installation. Development checkout:
 npm ci
 npm run check
 npm pack
-dsh plugin --profile web add /absolute/path/to/dsh-antigravity-acp-0.3.7.tgz
+dsh plugin --profile web add /absolute/path/to/dsh-antigravity-acp-0.3.8.tgz
 ```
 
 ## How tools work
@@ -129,13 +142,13 @@ remains active while DSH is running a tool or awaiting approval.
 ## Automatic server and login
 
 The complete, unmodified server archive is fetched directly from dl.google.com,
-using pinned 1.3.0 URLs from the [official ACP Registry](https://github.com/agentclientprotocol/registry/blob/main/antigravity-acp/agent.json).
+using pinned 1.5.2 URLs and SHA-256 checksums from the [official ACP Registry](https://github.com/agentclientprotocol/registry/blob/main/antigravity-acp/agent.json).
 All sibling runtime files are preserved. The cache is under
 `$DSH_HOME/cache/antigravity-acp`, or `~/.cache/dsh-antigravity-acp` outside DSH.
 Complete caches are reused; incomplete/corrupt downloads retry automatically.
-Downloads require ordinary HTTPS verification, reject redirects and validate ZIP
-paths/types/sizes. The Registry supplies no checksum; no vendor signature is
-invented. Google binaries are not bundled or redistributed. No postinstall script.
+Downloads require ordinary HTTPS verification, reject redirects, verify the
+pinned SHA-256 archive checksum and validate ZIP paths/types/sizes. Google
+binaries are not bundled or redistributed. No postinstall script.
 
 OAuth uses only the official server's advertised oauth-personal method. The
 plugin never reads, copies or stores account credentials. Model discovery does
@@ -198,7 +211,8 @@ needs DSH's optional subprocess-local peer; plugin activation uses ctx.subproces
 - ACP exposes no temperature, maxTokens or stop controls. DSH's own requests
   (compaction, titles) carry them as hints, so they are ignored by default; set
   `ignoreUnsupportedOptions: false` to fail with UNSUPPORTED_OPTION instead. The
-  reasoning-effort selector is accepted; the model ID selects the thinking tier.
+  reasoning-effort selector is forwarded to the ACP `thought_level` option when
+  advertised by the server (1.5.2+).
 - usage_update measures context occupancy. Billable token counts are not
   invented. The declared context window reflects the request budget, not the
   model's own capacity; raising it delays DSH compaction and lets the budget

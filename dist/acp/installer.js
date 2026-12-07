@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { createWriteStream } from 'node:fs';
 import { chmod, lstat, mkdir, mkdtemp, readFile, rename, rm, unlink, writeFile, } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -7,19 +8,31 @@ import { pipeline } from 'node:stream/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import * as yauzl from 'yauzl';
 import { aborted, acpError } from './errors.js';
-// URLs pinned to the official ACP Registry's 1.3.0 distribution. No mirror,
-// update feed or third-party download can choose executable code at runtime.
-export const SERVER_VERSION = '1.3.0';
+// URLs and SHA-256 checksums pinned to the official ACP Registry's 1.5.2
+// distribution. No mirror, update feed or third-party download can choose
+// executable code at runtime.
+export const SERVER_VERSION = '1.5.2';
+export const OFFICIAL_SHA256 = {
+    'darwin-arm64': '123a16d5c40a8ac99e20f01a62b68dd860fd96b1c528dfb8eaa37ca8733d4845',
+    'darwin-x64': '92addb5580577b5356d35484d72d1a113d9c5312ad766bcb304983aa8e3fbb06',
+    'linux-x64': '99dd8612450805011619d7b8447ce374c289e00549d8557f36790e1dd6256852',
+    'linux-arm64': 'e729e05ef54ef0763e48900032466b47fa7c9939cde257f93ba49410ab577acb',
+    'win32-x64': '5cbadd4f4df698572473d8890fc26ec2dc1724501f06e3a963941daec2bd21d6',
+    'win32-arm64': '8a4b2ea8df2ffefae33309348752e9119d21a6d36090c0eb48631c2e8f5781ab',
+};
 export function distribution(platform = process.platform, arch = process.arch) {
     const os = { win32: 'windows', darwin: 'macos', linux: 'linux' }[platform];
     const cpu = { x64: 'x86_64', arm64: 'arm64' }[arch];
-    if (!os || !cpu)
+    const key = `${platform}-${arch}`;
+    const sha256 = OFFICIAL_SHA256[key];
+    if (!os || !cpu || !sha256)
         throw acpError('Automatic Antigravity installation is unsupported on this OS/architecture.', 'ACP_PLATFORM_UNSUPPORTED');
     const label = platform === 'darwin' ? 'darwin' : os;
     return {
-        key: `${platform}-${arch}`,
+        key,
         command: platform === 'win32' ? 'agy_acp_server.exe' : 'agy_acp_server.par',
         url: `https://dl.google.com/agy-extensions/releases/${os}/agy-acp-server-${SERVER_VERSION}-${label}-${cpu}.zip`,
+        sha256,
     };
 }
 function safeName(name) {
@@ -187,13 +200,22 @@ export async function ensureOfficialServer(options = {}) {
             Number(response.headers.get('content-length') ?? 0) > 512 * 1024 * 1024)
             throw Error('download failed');
         let received = 0;
+        const hash = createHash('sha256');
         const limit = new Transform({
             transform(chunk, _encoding, callback) {
                 received += chunk.length;
-                callback(received > 512 * 1024 * 1024 ? Error('download too large') : null, chunk);
+                if (received > 512 * 1024 * 1024) {
+                    callback(Error('download too large'));
+                    return;
+                }
+                hash.update(chunk);
+                callback(null, chunk);
             },
         });
         await pipeline(Readable.fromWeb(response.body), limit, createWriteStream(archive, { flags: 'wx', mode: 0o600 }), { signal });
+        const expectedSha256 = (options.sha256 ?? artifact.sha256).toLowerCase();
+        if (hash.digest('hex') !== expectedSha256)
+            throw Error('checksum mismatch');
         await mkdir(payload, { mode: 0o700 });
         const files = await unpack(archive, payload, signal);
         if (!files.some((file) => file.name === artifact.command && file.size > 0))

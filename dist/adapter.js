@@ -6,15 +6,15 @@ import { modelCatalog } from './models.js';
 import { buildPrompt } from './prompt.js';
 import { ToolSessions } from './mcp/sessions.js';
 /**
- * DSH 0.2.1-rc.3 requires every model entry to declare reasoning metadata
+ * DSH 0.2.1-rc.3+ requires every model entry to declare reasoning metadata
  * before a request carrying a `reasoningEffort` is accepted; without it the
  * host throws UNSUPPORTED_REASONING_EFFORT for any effort, including `off`.
  *
- * Antigravity encodes the thinking level into the model ID suffix
- * (`-low` / `-medium` / `-high`) and this adapter never consumes
- * `options.reasoningEffort`, so a full host-neutral effort list is declared
- * purely to satisfy the host contract. See
- * https://github.com/dannndouglas/dsh-antigravity-acp/issues/1
+ * When the official ACP server advertises a `thought_level` / `thinking_level`
+ * config option (server 1.5.2+), `options.reasoningEffort` is forwarded to it
+ * (mapping `max` to `xhigh` when offered). On older servers without that option,
+ * thinking level is chosen by model ID suffix and the effort selector stays a
+ * compatibility no-op. See https://github.com/dannndouglas/dsh-antigravity-acp/issues/1
  */
 const REASONING_META = {
     efforts: [
@@ -198,7 +198,8 @@ export class AntigravityAcpAdapter extends LlmAdapter {
             const session = client.takeUnusedSession() ?? (await client.newSession(options.signal));
             sessionId = session.sessionId;
             this.catalog = modelCatalog(session);
-            await client.selectModel(session, options.model, options.signal);
+            const configOptions = await client.selectModel(session, options.model, options.signal);
+            await client.selectThinkingLevel(session.sessionId, configOptions, options.reasoningEffort, options.signal);
             this.generations++;
             const nativeTools = () => {
                 error = acpError('Antigravity attempted native agent tool activity. This provider supports text only; tools remain unavailable on this route.', 'ACP_NATIVE_TOOLS_UNSUPPORTED');
