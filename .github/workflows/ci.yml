@@ -25,18 +25,24 @@ jobs:
             '0.2.3-alpha.2',
             '0.2.3-alpha.3',
             '0.2.3-alpha.4',
+            '0.3.0-rc.1',
+            '0.3.0-rc.2',
+            '0.3.0-rc.3',
+            '0.3.0-rc.4',
+            '0.3.0-rc.5',
+            '0.4.0-rc.1',
           ]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: ${{ startsWith(matrix.dsh, '0.2.3-') && '24.23.0' || '22.22.0' }}
+          node-version: ${{ (startsWith(matrix.dsh, '0.2.') && !startsWith(matrix.dsh, '0.2.3-')) && '22.22.0' || '24.23.0' }}
           cache: npm
       - name: Use the verified npm version
         run: npm install --global npm@11.6.1
       - run: npm ci
-        if: matrix.dsh == '0.2.3-alpha.4'
+        if: matrix.dsh == '0.4.0-rc.1'
       - name: Install the baseline DSH host libraries
         if: matrix.dsh == '0.2.0-rc.2'
         run: |
@@ -75,6 +81,19 @@ jobs:
         run: |
           npm pkg set "devDependencies.@deepseek-ai/cordis=4.2.0-alpha.2" "devDependencies.@deepseek-ai/dsh-app-boot=${{ matrix.dsh }}" "devDependencies.@deepseek-ai/dsh-llm=${{ matrix.dsh }}" "devDependencies.@deepseek-ai/dsh-subprocess=${{ matrix.dsh }}" "devDependencies.@deepseek-ai/dsh-subprocess-local=${{ matrix.dsh }}"
           npm pkg set "devDependencies.@deepseek-ai/cordis-plugin-group=1.2.0-alpha.2" "devDependencies.@deepseek-ai/cordis-plugin-loader=1.2.0-alpha.2" "devDependencies.@deepseek-ai/cordis-plugin-include=1.2.0-alpha.2"
+          node -e "require('node:fs').unlinkSync('package-lock.json')"
+          npm install
+      - name: Install the DSH 0.2.3-alpha.4 host libraries
+        if: matrix.dsh == '0.2.3-alpha.4'
+        run: |
+          npm pkg set "devDependencies.@deepseek-ai/cordis=4.2.0-alpha.3" "devDependencies.@deepseek-ai/dsh-app-boot=${{ matrix.dsh }}" "devDependencies.@deepseek-ai/dsh-llm=${{ matrix.dsh }}" "devDependencies.@deepseek-ai/dsh-subprocess=${{ matrix.dsh }}" "devDependencies.@deepseek-ai/dsh-subprocess-local=${{ matrix.dsh }}"
+          npm pkg set "devDependencies.@deepseek-ai/cordis-plugin-group=1.2.0-alpha.3" "devDependencies.@deepseek-ai/cordis-plugin-loader=1.2.0-alpha.3" "devDependencies.@deepseek-ai/cordis-plugin-include=1.2.0-alpha.3"
+          node -e "require('node:fs').unlinkSync('package-lock.json')"
+          npm install
+      - name: Install the DSH 0.3.0 host libraries
+        if: startsWith(matrix.dsh, '0.3.0-rc.')
+        run: |
+          npm pkg set "devDependencies.@deepseek-ai/cordis=4.2.1" "devDependencies.@deepseek-ai/dsh-app-boot=${{ matrix.dsh }}" "devDependencies.@deepseek-ai/dsh-llm=${{ matrix.dsh }}" "devDependencies.@deepseek-ai/dsh-subprocess=${{ matrix.dsh }}" "devDependencies.@deepseek-ai/dsh-subprocess-local=${{ matrix.dsh }}"
           node -e "require('node:fs').unlinkSync('package-lock.json')"
           npm install
       - run: npm run check

@@ -10,6 +10,7 @@ import {
 import { fileURLToPath } from 'node:url';
 import { AntigravityAcpAdapter } from '../src/adapter.js';
 import { resolveConfig } from '../src/config.js';
+import { planPrompt } from '../src/prompt.js';
 const live: AntigravityAcpAdapter[] = [];
 const contexts: Context[] = [];
 function adapter(variant = 'normal', extra = {}) {
@@ -252,6 +253,31 @@ describe('official ACP provider contract (fake server)', () => {
       name: 'Server default',
       context: { contextWindow: 110000 },
     });
+  });
+  it('keeps the ACP byte cap when a larger model window delays DSH compaction', async () => {
+    const a = adapter('normal', {
+      defaultModel: 'gemini-helium',
+      contextWindows: { 'gemini-helium': 1_048_576 },
+    });
+    for (const model of ['gemini-helium', 'server-default']) {
+      expect(await a.resolveModel('antigravity-acp', model)).toMatchObject({
+        context: { contextWindow: 1_048_576 },
+      });
+    }
+    const plan = planPrompt(
+      {
+        ...options(),
+        model: 'gemini-helium',
+        messages: [
+          { role: 'user', content: [{ type: 'text', text: 'x'.repeat(49_698 * 4) }] },
+          ...options().messages,
+        ],
+      },
+      a.config,
+    );
+    expect(plan.bytes).toBeLessThanOrEqual(180_000);
+    expect(plan.omittedMessages).toBe(1);
+    expect(plan.prompt).toContain('Hello');
   });
   it('keeps server-default selectable after discovery so persisted selections stay valid', async () => {
     const a = adapter();

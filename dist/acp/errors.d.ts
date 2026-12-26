@@ -7,4 +7,5 @@ import { LlmError } from '@deepseek-ai/dsh-llm';
  */
 export declare function acpError(message: string, code: string): LlmError;
 export declare function aborted(): LlmError;
+export declare function nativeToolError(message: string): LlmError;
 export declare function classify(error: unknown): LlmError;

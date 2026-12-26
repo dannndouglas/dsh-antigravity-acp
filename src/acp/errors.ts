@@ -13,6 +13,13 @@ export function acpError(message: string, code: string): LlmError {
 export function aborted(): LlmError {
   return acpError('Antigravity generation was interrupted.', 'ABORTED');
 }
+export function nativeToolError(message: string): LlmError {
+  return acpError(
+    message +
+      ' If using the agy CLI, remove the command and args overrides, unset AGY_ACP_BIN and enable autoInstall to use the standalone ACP server.',
+    'ACP_NATIVE_TOOLS_UNSUPPORTED',
+  );
+}
 export function classify(error: unknown): LlmError {
   if (error instanceof LlmError) return error;
   if (error instanceof RequestError) {

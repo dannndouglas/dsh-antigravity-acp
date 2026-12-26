@@ -377,6 +377,9 @@ describe('DSH tool round trips over ACP + MCP', () => {
     const { adapter, options } = fixture('bridge-native');
     await expect(collect(adapter, options)).rejects.toMatchObject({
       code: 'ACP_NATIVE_TOOLS_UNSUPPORTED',
+      message: expect.stringMatching(
+        /agy CLI.*command and args.*autoInstall.*standalone ACP server/,
+      ),
     });
     expect(adapter.diagnostics().activeToolSessions).toBe(0);
   });

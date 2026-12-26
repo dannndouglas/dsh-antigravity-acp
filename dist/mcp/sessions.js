@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { AcpClient } from '../acp/client.js';
 import { EventMapper, finishReason } from '../acp/events.js';
-import { aborted, acpError, classify } from '../acp/errors.js';
+import { aborted, acpError, classify, nativeToolError } from '../acp/errors.js';
 import { buildPrompt } from '../prompt.js';
 import { DshMcpBridge } from './bridge.js';
 function history(messages) {
@@ -220,7 +220,7 @@ export class ToolSessions {
                     if (b.bridge.owns(u))
                         b.trustedAcpIds.add(u.toolCallId);
                     else if (!b.trustedAcpIds.has(u.toolCallId))
-                        this.fail(b, acpError('Antigravity attempted a native tool outside the DSH MCP bridge. The request was cancelled.', 'ACP_NATIVE_TOOLS_UNSUPPORTED'));
+                        this.fail(b, nativeToolError('Antigravity attempted a native tool outside the DSH MCP bridge. The request was cancelled.'));
                     return; // Agent-owned ACP updates are never fabricated into DSH tool calls.
                 }
                 const w = b.writer;
@@ -235,7 +235,7 @@ export class ToolSessions {
                     if (allow)
                         return { outcome: { outcome: 'selected', optionId: allow.optionId } };
                 }
-                this.fail(b, acpError('Antigravity requested permission for a tool outside the DSH bridge.', 'ACP_NATIVE_TOOLS_UNSUPPORTED'));
+                this.fail(b, nativeToolError('Antigravity requested permission for a tool outside the DSH bridge.'));
                 return { outcome: { outcome: 'cancelled' } };
             };
             return b;

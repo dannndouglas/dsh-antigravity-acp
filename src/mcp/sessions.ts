@@ -4,7 +4,7 @@ import type { SubprocessRuntime } from '@deepseek-ai/dsh-subprocess';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { AcpClient } from '../acp/client.js';
 import { EventMapper, finishReason } from '../acp/events.js';
-import { aborted, acpError, classify } from '../acp/errors.js';
+import { aborted, acpError, classify, nativeToolError } from '../acp/errors.js';
 import { buildPrompt } from '../prompt.js';
 import type { Config } from '../config.js';
 import { DshMcpBridge } from './bridge.js';
@@ -274,9 +274,8 @@ export class ToolSessions {
           else if (!b.trustedAcpIds.has(u.toolCallId))
             this.fail(
               b,
-              acpError(
+              nativeToolError(
                 'Antigravity attempted a native tool outside the DSH MCP bridge. The request was cancelled.',
-                'ACP_NATIVE_TOOLS_UNSUPPORTED',
               ),
             );
           return; // Agent-owned ACP updates are never fabricated into DSH tool calls.
@@ -294,10 +293,7 @@ export class ToolSessions {
         }
         this.fail(
           b,
-          acpError(
-            'Antigravity requested permission for a tool outside the DSH bridge.',
-            'ACP_NATIVE_TOOLS_UNSUPPORTED',
-          ),
+          nativeToolError('Antigravity requested permission for a tool outside the DSH bridge.'),
         );
         return { outcome: { outcome: 'cancelled' } };
       };

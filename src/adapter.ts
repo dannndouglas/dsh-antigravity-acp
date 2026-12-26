@@ -8,7 +8,7 @@ import {
 import type { SubprocessRuntime } from '@deepseek-ai/dsh-subprocess';
 import { AcpClient } from './acp/client.js';
 import { EventMapper, finishReason } from './acp/events.js';
-import { aborted, acpError, classify } from './acp/errors.js';
+import { aborted, acpError, classify, nativeToolError } from './acp/errors.js';
 import { modelCatalog } from './models.js';
 import { buildPrompt } from './prompt.js';
 import type { Config } from './config.js';
@@ -221,9 +221,8 @@ export class AntigravityAcpAdapter extends LlmAdapter {
       );
       this.generations++;
       const nativeTools = () => {
-        error = acpError(
+        error = nativeToolError(
           'Antigravity attempted native agent tool activity. This provider supports text only; tools remain unavailable on this route.',
-          'ACP_NATIVE_TOOLS_UNSUPPORTED',
         );
         done = true;
         wake?.();

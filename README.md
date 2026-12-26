@@ -38,16 +38,11 @@ Requires Node.js **>=22.19** (DSH **0.2.3-alpha.2+** itself requires Node.js
 **^24.22.3** or **>=26.13.1**). Supports DSH **0.2.0-rc.2**, **0.2.1-alpha.1**,
 **0.2.1-rc.2**, **0.2.1-rc.3**, **0.2.1-rc.5**, **0.2.2-rc.1**, **0.2.2-rc.2**,
 **0.2.2-rc.3**, **0.2.2-rc.4**, **0.2.2-rc.5**, **0.2.3-alpha.2**,
-**0.2.3-alpha.3** and **0.2.3-alpha.4**. Version **0.3.8** adds DSH
-0.2.3-alpha.2–alpha.4, supports Cordis 4.2 alpha,
-updates the official ACP server to **1.5.2** with SHA-256 verification from the
-ACP Registry, upgrades `@agentclientprotocol/sdk` to 2.12.1, forwards DSH's
-reasoning-effort selector to the ACP `thought_level` option when advertised, and
-updates the Antigravity Terms of Service notice. Version **0.3.7** added DSH
-0.2.2-rc.4/rc.5. Version **0.3.6**
-keeps long conversations inside Antigravity's request limit, lets DSH compaction
-use this provider and keeps the `server-default` route valid after model discovery. The package uses the host's
-matching services; no version exemption is needed.
+**0.2.3-alpha.3**, **0.2.3-alpha.4**, **0.3.0-rc.1** through **0.3.0-rc.5**
+and **0.4.0-rc.1**. Plugin **0.3.9** adds the DSH 0.3 and 0.4 release
+candidates listed here and support for Cordis 4.3. No version exemption is
+needed. The plugin uses the host's LLM and subprocess services.
+
 When the server advertises a `thought_level` / `thinking_level` config option
 (server **1.5.2+**), DSH's reasoning-effort selector is forwarded to it (mapping
 `max` to `xhigh` when offered). On older servers whose model IDs carry tier
@@ -84,7 +79,7 @@ installation. Development checkout:
 npm ci
 npm run check
 npm pack
-dsh plugin --profile web add /absolute/path/to/dsh-antigravity-acp-0.3.8.tgz
+dsh plugin --profile web add /absolute/path/to/dsh-antigravity-acp-0.3.9.tgz
 ```
 
 ## How tools work
@@ -228,6 +223,40 @@ needs DSH's optional subprocess-local peer; plugin activation uses ctx.subproces
   64 concurrent pending calls per turn. Unsupported schemas fail explicitly.
 
 ## Troubleshooting
+
+### DSH Desktop and Windows
+
+- **Compatibility warning.** Check the installed plugin version with
+  `dsh plugin --profile desktop list`. After updating, fully quit and reopen
+  Desktop. DSH reads `~/.dsh/profiles/desktop/compatibility.json` before
+  loading plugins. If it reports invalid JSON after a Windows PowerShell 5.1
+  edit, back up the file and save it as **UTF-8 without BOM**. Preserve other
+  plugins' entries. This plugin needs no entry on the versions listed above.
+- **Native tools.** If you set `command: agy`, remove `command` and `args`
+  from the plugin config in `cordis.patch.yml`, clear any `AGY_ACP_BIN` override
+  pointing to the CLI, and leave `autoInstall: true`. Restart Desktop and sign
+  in on the first message. From a built checkout you can also run
+  `node dist/cli.js login`. The standalone ACP server supports the DSH bridge.
+  The plugin cancels native tool calls outside it.
+- **Model switch fails with “compaction still above threshold”.** With 65,536
+  tokens reserved, the default window leaves 44,464 tokens. For a long chat,
+  set a larger window for the affected model in the existing
+  `~/.dsh/profiles/desktop/cordis.patch.yml` entry. For example, the following
+  setting applies only to `gemini-helium`.
+
+```yaml
+- id: llm-antigravity-acp
+  config:
+    contextWindows:
+      gemini-helium: 1048576
+```
+
+Use `contextWindow: 1048576` directly under `config` to change the fallback
+for all models. A larger window delays DSH compaction. The 180,000-byte ACP
+prompt cap still applies, so older turns may be omitted before DSH summarizes
+them. Restart Desktop after editing the profile.
+
+### Error codes
 
 | Code                           | Action                                                                     |
 | ------------------------------ | -------------------------------------------------------------------------- |

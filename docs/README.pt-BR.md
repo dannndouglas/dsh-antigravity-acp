@@ -28,17 +28,11 @@ do Google Antigravity como provedor de modelos e conecta automaticamente as
 Use Node.js >=22.19 (o DSH **0.2.3-alpha.2+** exige Node.js **^24.22.3** ou
 **>=26.13.1**) e DSH **0.2.0-rc.2**, **0.2.1-alpha.1**, **0.2.1-rc.2**,
 **0.2.1-rc.3**, **0.2.1-rc.5**, **0.2.2-rc.1**, **0.2.2-rc.2**, **0.2.2-rc.3**,
-**0.2.2-rc.4**, **0.2.2-rc.5**, **0.2.3-alpha.2**, **0.2.3-alpha.3** ou
-**0.2.3-alpha.4**. A versão **0.3.8** adiciona o DSH 0.2.3-alpha.2–alpha.4,
-oferece suporte ao Cordis 4.2 alpha, atualiza o servidor
-ACP oficial para **1.5.2** com verificação SHA-256 do ACP Registry, atualiza o
-`@agentclientprotocol/sdk` para 2.12.1, encaminha o seletor de esforço de
-raciocínio para a opção ACP `thought_level` quando anunciada pelo servidor e
-atualiza o aviso dos Termos de Serviço do Antigravity. A versão **0.3.7** adicionou o DSH 0.2.2-rc.4/rc.5. A versão **0.3.6** mantém conversas longas dentro do
-limite de requisição do Antigravity, permite que a compactação do DSH use este
-provedor e mantém a rota `server-default` válida após a descoberta de modelos. O
-plugin usa os serviços fornecidos pelo próprio DSH. Não é necessário aceitar
-exceções de versão ou alterar configurações.
+**0.2.2-rc.4**, **0.2.2-rc.5**, **0.2.3-alpha.2**, **0.2.3-alpha.3**,
+**0.2.3-alpha.4**, de **0.3.0-rc.1** até **0.3.0-rc.5** ou **0.4.0-rc.1**.
+A versão **0.3.9** do plugin adiciona suporte às versões 0.3 e 0.4 do DSH
+listadas acima e ao Cordis 4.3. O plugin usa os serviços de LLM e subprocessos
+do próprio DSH. Essas versões dispensam exceções de compatibilidade.
 
 Quando o servidor ACP anuncia a opção `thought_level` / `thinking_level`
 (servidor **1.5.2+**), o seletor de esforço de raciocínio do DSH é encaminhado
@@ -143,6 +137,40 @@ primeiro login aparece como **Sign in to Antigravity** e a primeira mensagem abr
 login oficial. Outras falhas de descoberta aparecem no seletor de modelos do DSH. Tokens de faturamento não são
 inventados a partir de ocupação de contexto. Reinícios retomam o histórico salvo
 no DSH, sem persistir uma sessão ACP própria.
+
+## Solução de problemas no DSH Desktop e no Windows
+
+- **Aviso de incompatibilidade.** Confira a versão do plugin com
+  `dsh plugin --profile desktop list`. Após atualizar, encerre o Desktop
+  completamente e abra de novo. O DSH lê
+  `~/.dsh/profiles/desktop/compatibility.json` antes de carregar os plugins.
+  Se acusar JSON inválido depois de uma edição no Windows PowerShell 5.1,
+  faça uma cópia de segurança e salve o arquivo em **UTF-8 sem BOM**. Preserve
+  as entradas dos demais plugins. Este plugin dispensa uma entrada própria
+  nas versões listadas acima.
+- **Erro `ACP_NATIVE_TOOLS_UNSUPPORTED`.** Se configurou `command: agy`, remova
+  `command` e `args` do plugin em `cordis.patch.yml`, desative `AGY_ACP_BIN` se
+  apontar para a CLI e mantenha `autoInstall: true`. Reinicie o Desktop e faça
+  login na primeira mensagem. Em uma cópia compilada do repositório, também é
+  possível executar `node dist/cli.js login`. O servidor ACP independente usa
+  a ponte do DSH. O plugin cancela chamadas de ferramentas nativas fora dela.
+- **Falha ao trocar de modelo com “compaction still above threshold”.** Com
+  65.536 tokens reservados, a janela padrão deixa 44.464 tokens disponíveis.
+  Para uma conversa longa, aumente a janela do modelo afetado na entrada
+  existente em `~/.dsh/profiles/desktop/cordis.patch.yml`. Este exemplo
+  altera apenas o modelo `gemini-helium`.
+
+```yaml
+- id: llm-antigravity-acp
+  config:
+    contextWindows:
+      gemini-helium: 1048576
+```
+
+Para mudar o padrão de todos os modelos, use `contextWindow: 1048576`
+diretamente em `config`. Uma janela maior adia a compactação do DSH. O limite
+de 180.000 bytes por pedido ACP continua valendo, então o plugin pode omitir
+turnos antigos antes de o DSH resumi-los. Reinicie o Desktop após editar o perfil.
 
 O [registro de testes reais](agy-acp-probe.md) documenta conversa, ferramentas,
 criação/leitura de arquivo no DSH instalado, cancelamento e reconexão.
